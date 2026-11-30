@@ -37,6 +37,12 @@ resources:
           - key: path
             type: string
             description: One object path which produced the error
+      - code: 404
+        description: >
+          The registration service has no stored registration data for the
+          server or the ETag in the request does not match the ETag that was
+          sent with the full registration. The server should try a full
+          registration instead.
       - code: 409
         description: >
           At least one object could not be registered because its path has
