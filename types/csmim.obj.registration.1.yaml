@@ -37,12 +37,6 @@ resources:
           - key: path
             type: string
             description: One object path which produced the error
-      - code: 404
-        description: >
-          The registration service has no stored registration data for the
-          server or the ETag in the request does not match the ETag that was
-          sent with the full registration. The server should try a full
-          registration instead.
       - code: 409
         description: >
           At least one object could not be registered because its path has
@@ -149,6 +143,53 @@ resources:
       message. If, however, CONNACK returned "sessionPresent=true", the session
       including the client's previous registration has been recovered, and the
       client must not perform registration renewal.
+    errors:
+      - code: 400
+        description: >
+          The request header or payload contains an error. The server should
+          not retry the same registration request.
+      - code: 403
+        description: >
+          At least one object could not be registered because the server does
+          not possess "create" permission for its path. The server should not
+          retry the same registration request; it may send a request without
+          the offending object.
+        dict-items:
+          - key: path
+            type: string
+            description: One object path which produced the error
+      - code: 404
+        description: >
+          The registration service has no stored registration data for the
+          server, or the ETag in the request does not match the ETag that was
+          sent with the previous full registration. The server should try a
+          full registration instead.
+          The registration service must respond with error 503 instead if a full
+          registration is currently not possible.
+      - code: 409
+        description: >
+          At least one object could not be registered because its path has
+          already been registered by another server; because its path equals or
+          lies inside the path of a resource registered by another server; or
+          because the path of one of its resources equals or contains an object
+          registered by another server. The server may retry the same request
+          after waiting for a certain time. Persistent errors indicate a
+          configuration problem.
+        dict-items:
+          - key: path
+            type: string
+            description: One object path which produced the error
+      - code: 429
+        description: >
+          The server has sent too many registration requests in a given amount
+          of time. Upon this error code, the server must reduce its request
+          rate.
+      - code: 503
+        description: >
+          Registration is currently not possible. This may also mean that
+          there is no stored registration data for the server and ETag, but a
+          full registration is currently not possible. The server may retry
+          the same request after waiting for a certain time.
     parameters:
       - key: etag
         type: bytes
