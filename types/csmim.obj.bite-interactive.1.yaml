@@ -55,18 +55,21 @@ resources:
       - key: available
         optional: true
         type: bool
-        description: Indicates if the test is currently executable. Defaults to true.
+        description: Indicates if the test is currently executable.
+          Defaults to true.
 
   - id: bite_interactive
     mode: x
     type: uint
     description: >
-      Starts an interactive test from the bite_tests list.
-      The response is a unique test execution ID.
-      If the test cannot be started, an error response must be given.
-      # tbd: should error-items be formalized in CSMIM?
-      If test execution is inhibited (403), an array of integers specifying
-      the exact conditions inhibiting the test shall be returned as "inhibit_codes".
+      Controls an interactive test from the bite_tests list.
+      On successful "start" of a test, the device must respond with a unique
+      test execution ID. This ID must be returned for all following commands
+      ("continue", "terminate") that refer to that test execution.
+    # FIXME: Specify error response.
+    # If test execution is inhibited (403), an array of integers specifying
+    # the exact conditions inhibiting the test shall be returned as
+    # "inhibit_codes".
     parameters:
       - key: command
         type: enum
@@ -74,21 +77,19 @@ resources:
         enum-values:
           - name: start
             key: 1
-          - name: stop # or terminate? pause?
+          - name: terminate
             key: 2
           - name: continue
             key: 3
       - key: test_id
         type: uint
         description: Identifier of a test listed in bite_tests.
-        # More parameters for test execution to be placed here!
-        # Add optional start time?
       - key: user_response
         type: string
         optional: true
         description: >
-          Input provided by the mechanic/user. Used when action is "continue" to release
-          the device from an "info" (wait) state.
+          Input provided by the mechanic/user. Used when command is "continue"
+          to release the device from the "info" state.
 
   - id: bite_status
     mode: r
@@ -101,7 +102,8 @@ resources:
     dict-items:
       - key: exec_id
         type: uint
-        description: Test execution identifier returned by bite_start.
+        description: Test execution identifier returned by the device for the
+          bite_interactive "start" command.
       - key: test_id
         type: uint
         description: Identifier of the test in bite_tests being executed.
@@ -116,17 +118,27 @@ resources:
           - name: aborted
             key: 3
             description: If the device itself had to abort test execution.
-          - name: stopped
+          - name: terminated
             key: 4
-            description: If the test was commanded to "stop".
+            description: If the test was commanded to "terminate".
           - name: info
-            description: >
-              Paused/Wait state. The device reports specific test parameters or instructions
-              and suspends test execution. It waits for a 'continue' command with 'user_response'
-              from the BITE Coordinator to resume.
-            # Plus "scheduled"?
-      # Human-readable status text to be placed here?
-      # Do we need a time stamp, e.g. exact time of completion?
+            key: 5
+            description: The device reports specific test parameters or
+              instructions and suspends test execution. It waits for a
+              "continue" command with "user_response" from the BITE Coordinator
+              to resume.
+      - key: remaining_time
+        optional: true
+        type: uint
+        unit: s
+        description: Estimated time until the next test step or final test
+          result. The device may include this information whenever it has
+          a new estimate of the test duration.
+      - key: info_text
+        optional: true
+        type: string
+        description: Must contain human-readable context or instructions when
+          test execution is in state "info".
       - key: result
         optional: true
         type: enum
@@ -134,7 +146,7 @@ resources:
         enum-values:
           - name: ok
             key: 1
-          - name: nok  # ko?
+          - name: nok
             key: 2
           - name: done
             key: 3
